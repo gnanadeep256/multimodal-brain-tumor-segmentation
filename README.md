@@ -1,66 +1,64 @@
 # Text-Guided Brain Tumor Segmentation
 
 
-This project implements a multimodal deep learning framework that integrates FLAIR MRI images and radiology text reports for brain tumor segmentation. The model produces a tumor segmentation mask and a generated text embedding that is compared against the ground-truth report, demonstrating cross-modal correlation.
+This project implements a multimodal deep learning framework that integrates FLAIR MRI images and radiology text reports for brain tumor segmentation. The model utilizes a custom Text-Guided U-Net to produce a tumor segmentation mask along with a generated text embedding that is compared against the ground-truth clinical report. This demonstrates strong cross-modal correlation and improves tumor localization and semantic understanding.
 
-## Features
+## Datasets
+- **FLAIR BRATS2020 Dataset:** [Download on Kaggle](https://www.kaggle.com/datasets/hussainnasirkhan/flair-brats2020)
+- **TextBRats Dataset:** Included in this repository.
 
-- **Text-Guided U-Net Architecture:** A multimodal segmentation model featuring an Encoder-Decoder structure with Cross-Attention Fusion at the bottleneck.
-- **Cross-Modal Correlation:** Generates a text embedding from image features to compare with ground-truth radiology reports (via cosine similarity).
-- **Gradio Web UI:** An interactive web interface for running inferences, visualizing segmentation results (MRI, Probability map, Mask, and Overlay), and analyzing text alignment statistics.
+## Architecture Highlights
+
+The core of the system is the **Text-Guided U-Net** (`model.py`), a multimodal architecture designed to fuse visual and textual modalities:
+
+- **Encoder:** Three Convolutional blocks (64 → 128 → 256 channels) that extract spatial features from the 2D FLAIR MRI slices.
+- **Bottleneck & Cross-Attention Fusion:** 
+  - A Convolutional block expands the feature map to 512 channels.
+  - A **Cross-Attention Fusion module** (8 heads) injects the text embeddings into the visual features. The text embedding acts as the *Query*, while the image features act as *Key* and *Value*.
+- **Decoder:** Three Convolutional blocks (256 → 128 → 64 channels) with skip connections that upsample the multimodal features back to the original image resolution.
+- **Dual Output Heads:**
+  - **Segmentation Head:** A 1x1 Convolution mapping the decoder output to pixel-wise segmentation logits.
+  - **Text Generation Head:** Maps the fused bottleneck features back to the 768-dimensional text embedding space (using Global Average Pooling and dense layers). It is trained using cosine similarity to match the ground-truth clinical report, enforcing a strong cross-modal correlation.
 
 ## Project Structure
 
-- `app.py`: Gradio web application for model inference and visualization.
-- `model.py`: PyTorch implementation of the `TextGuidedUNet`, including `ConvBlock`, `CrossAttentionFusion`, and `TextGenerationHead`.
-- `notebook.ipynb`: Jupyter notebook for model training, ablation studies, explainability metrics, and comprehensive performance evaluation.
-- `requirements.txt`: Python dependencies required to run the project.
+- `app.py`: Gradio web application providing an interactive UI for running inferences. It displays segmentation overlays, probability maps, and text alignment metrics.
+- `model.py`: Complete PyTorch implementation of the `TextGuidedUNet` architecture, including the cross-attention blocks and output heads.
+- `notebook.ipynb`: Comprehensive Jupyter notebook documenting:
+  - Training performance, curves, and evaluation metrics (Dice Coefficient, IoU, Precision, Recall, HD95).
+  - Ablation studies and failure case analysis.
+  - Explainability via Grad-CAM attention maps and t-SNE embeddings.
+- `TextBRats/`: Directory containing the text embeddings for the dataset.
 
 ## Installation
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/gnanadeep256/multimodal-brain-tumor-segmentation
-   cd multimodal-brain-tumor-segmentation
+   git clone <your-repo-url>
+   cd DL_project
    ```
 
-2. Create a virtual environment and activate it:
+2. Create and activate a virtual environment:
    ```bash
    python -m venv venv
-   # On Windows:
+   # Windows:
    venv\Scripts\activate
-   # On macOS/Linux:
+   # macOS/Linux:
    source venv/bin/activate
    ```
 
-3. Install the dependencies:
+3. Install the required dependencies:
    ```bash
    pip install -r requirements.txt
    ```
 
 ## Usage
 
-1. Ensure you have the trained model weights (`best_model.pth`) and the dataset (`FLAIR_BRATS2020_split` and `TextBRats` directories) in the project folder.
-2. Run the Gradio app:
+1. Download the [FLAIR BRATS2020 Dataset](https://www.kaggle.com/datasets/hussainnasirkhan/flair-brats2020) from Kaggle and extract it into your project folder.
+2. Launch the Gradio inference app:
    ```bash
    python app.py
    ```
-3. Open the provided local URL (usually `http://127.0.0.1:7860`) in your web browser.
-4. Upload an MRI volume (`.npy`) and its corresponding Text embedding (`.npy`).
-5. Adjust the slice index and segmentation threshold, then click **Run segmentation**.
-
-## Model Architecture Details
-
-The `TextGuidedUNet` takes as input:
-- `img`: `(B, 1, 128, 128)` FLAIR MRI slice
-- `text_emb`: `(B, 768)` mean-pooled text embedding
-
-It outputs:
-- `seg_out`: `(B, 1, 128, 128)` segmentation logits
-- `gen_text`: `(B, 768)` generated text embedding (trained to match GT text)
-
-The architecture contains:
-- **Encoder:** 3 ConvBlocks (64→128→256 channels)
-- **Bottleneck & Fusion:** ConvBlock (512 channels) + CrossAttentionFusion (8 heads)
-- **Decoder:** 3 ConvBlocks (256→128→64 channels) with skip connections
-- **Output Heads:** 1x1 Conv for segmentation logits and a Dense block for text generation.
+3. Open the provided local URL (usually `http://127.0.0.1:7860`) in your browser.
+4. Upload an MRI volume (`.npy`) and its corresponding Text embedding (`.npy`) from the `TextBRats` dataset.
+5. Adjust the slice index and threshold, then click **Run segmentation** to view the results.
