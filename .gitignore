@@ -27,11 +27,9 @@ checkpoint_resume.pth
 *.npy
 *.pt
 
-# Ignored Datasets
+# Directories containing datasets (large and unnecessary)
 FLAIR_BRATS2020_split/
 
-# Generated Output / Images
-*.png
 
 # Logs
 *.log
