@@ -34,8 +34,8 @@ The core of the system is the **Text-Guided U-Net** (`model.py`), a multimodal a
 
 1. Clone the repository:
    ```bash
-   git clone <your-repo-url>
-   cd DL_project
+   git clone https://github.com/gnanadeep256/multimodal-brain-tumor-segmentation
+   cd multimodal-brain-tumor-segmentation
    ```
 
 2. Create and activate a virtual environment:
